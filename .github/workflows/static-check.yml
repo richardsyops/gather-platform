@@ -22,3 +22,16 @@ jobs:
           for file in js/*.js; do
             node --check "$file"
           done
+      - name: Check inline JavaScript in index.html
+        run: |
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const html = fs.readFileSync("index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+            .map(match => match[1])
+            .filter(script => script.trim());
+          scripts.forEach((script, index) => fs.writeFileSync("/tmp/gather-inline-" + index + ".js", script));
+          NODE
+          for file in /tmp/gather-inline-*.js; do
+            node --check "$file"
+          done
